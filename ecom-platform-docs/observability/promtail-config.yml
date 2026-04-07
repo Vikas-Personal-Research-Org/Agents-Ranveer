@@ -1,0 +1,41 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+positions:
+  filename: /tmp/positions.yaml
+
+scrape_configs:
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+    pipeline_stages:
+      - docker: {}
+    relabel_configs:
+      # Set job so Loki queries can use job="docker-logs"
+      - source_labels: [__meta_docker_container_id]
+        target_label: job
+        replacement: docker-logs
+        regex: (.+)
+      # Set log file path for each discovered container
+      - source_labels: [__meta_docker_container_id]
+        target_label: __path__
+        replacement: /var/lib/docker/containers/$1/$1-json.log
+        regex: (.+)
+      # Service label: use container name first (fallback for non-Compose)
+      - source_labels: [__meta_docker_container_name]
+        target_label: service
+        regex: /?(.+)
+        replacement: $1
+      # Overwrite with Compose service name when present (e.g. discovery-server, order-service)
+      - source_labels: [__meta_docker_container_label_com_docker_compose_service]
+        target_label: service
+        regex: (.+)
+      # Keep only targets that have a log path
+      - source_labels: [__path__]
+        regex: (.+)
+        action: keep

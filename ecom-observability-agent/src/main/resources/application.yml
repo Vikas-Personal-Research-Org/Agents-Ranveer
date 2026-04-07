@@ -1,0 +1,60 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: observability-agent
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Codebase knowledge graph
+codebase:
+  graph:
+    path: ${CODEBASE_GRAPH_PATH:/data/Codebase-Graph.json}
+
+# Source code access for remediation
+source:
+  code:
+    base-path: ${SOURCE_CODE_BASE_PATH:/sources}
+
+# Code fix patch output
+codefix:
+  output:
+    path: ${CODEFIX_OUTPUT_PATH:/patches}
+
+# Compile patched module copy before opening GitHub PR (mvn compile)
+patch:
+  validation:
+    enabled: ${PATCH_VALIDATION_ENABLED:true}
+    lenient-if-maven-missing: ${PATCH_VALIDATION_LENIENT_MAVEN:true}
+    timeout-seconds: ${PATCH_VALIDATION_TIMEOUT:600}
+    maven-local-repo: ${PATCH_VALIDATION_M2:}
+
+# Open a GitHub pull request after each patch (for human review); requires GITHUB_TOKEN + GITHUB_REPOSITORY
+github:
+  enabled: ${GITHUB_PR_ENABLED:true}
+  token: ${GITHUB_TOKEN:}
+  repository: ${GITHUB_REPOSITORY:}
+  default-branch: ${GITHUB_DEFAULT_BRANCH:main}
+  api-base-url: ${GITHUB_API_BASE_URL:https://api.github.com}
+
+# Observability data sources
+alert:
+  analysis:
+    enabled: true
+  loki:
+    base-url: ${LOKI_BASE_URL:http://loki:3100}
+  prometheus:
+    base-url: ${PROMETHEUS_BASE_URL:http://prometheus:9090}
+  grafana:
+    base-url: ${GRAFANA_BASE_URL:http://grafana:3000}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-4o-mini}
